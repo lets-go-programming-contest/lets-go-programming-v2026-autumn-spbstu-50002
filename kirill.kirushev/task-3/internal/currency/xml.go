@@ -31,7 +31,7 @@ func (v *CurrencyValue) UnmarshalText(text []byte) error {
 	}
 
 	*v = CurrencyValue(parsedValue)
-	
+
 	return nil
 }
 
