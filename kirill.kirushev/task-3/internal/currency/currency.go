@@ -3,11 +3,9 @@ package currency
 import (
 	"errors"
 	"fmt"
-	"strconv"
-	"strings"
 )
 
-var errMissingCurrencyFields = errors.New("currency has missing required fields")
+var errMissingCurrencyValue = errors.New("currency value is missing")
 
 type Currency struct {
 	NumCode  int     `json:"num_code"`
@@ -16,21 +14,14 @@ type Currency struct {
 }
 
 func ConvertCurrency(currency CurrencyXML) (Currency, error) {
-	if currency.Value == "" {
-		return Currency{}, errMissingCurrencyFields
-	}
-
-	value := strings.ReplaceAll(currency.Value, ",", ".")
-
-	parsedValue, err := strconv.ParseFloat(value, 64)
-	if err != nil {
-		return Currency{}, fmt.Errorf("failed to parse currency value: %w", err)
+	if currency.Value == nil {
+		return Currency{}, errMissingCurrencyValue
 	}
 
 	return Currency{
 		NumCode:  currency.NumCode,
 		CharCode: currency.CharCode,
-		Value:    parsedValue,
+		Value:    float64(*currency.Value),
 	}, nil
 }
 
