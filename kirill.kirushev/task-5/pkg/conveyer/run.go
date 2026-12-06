@@ -1,66 +1,66 @@
 package conveyer
 
 import (
-    "context"
-    "errors"
-    "sync"
+	"context"
+	"errors"
+	"sync"
 )
 
 var errAlreadyStarted = errors.New("pipeline already started")
 
 func (p *Pipeline) Run(ctx context.Context) error {
-    p.runMu.Lock()
+	p.runMu.Lock()
 
-    if p.started {
-        p.runMu.Unlock()
+	if p.started {
+		p.runMu.Unlock()
 
-        return errAlreadyStarted
-    }
+		return errAlreadyStarted
+	}
 
-    p.started = true
-    p.runMu.Unlock()
+	p.started = true
+	p.runMu.Unlock()
 
-    runCtx, cancel := context.WithCancel(ctx)
-    defer cancel()
+	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
-    errCh := make(chan error, 1)
-    var wg sync.WaitGroup
+	errCh := make(chan error, 1)
+	var waitGroup sync.WaitGroup
 
-    for _, handler := range p.handlers {
-        wg.Add(1)
+	for _, handler := range p.handlers {
+		waitGroup.Add(1)
 
-        go func(run handlerRunner) {
-            defer wg.Done()
+		go func(run handlerRunner) {
+			defer waitGroup.Done()
 
-            if err := run(runCtx); err != nil {
-                select {
-                case errCh <- err:
-                default:
-                }
-            }
-        }(handler)
-    }
+			if err := run(runCtx); err != nil {
+				select {
+				case errCh <- err:
+				default:
+				}
+			}
+		}(handler)
+	}
 
-    var resultErr error
+	var resultErr error
 
-    select {
-    case <-ctx.Done():
-        resultErr = ctx.Err()
-    case resultErr = <-errCh:
-    }
+	select {
+	case <-ctx.Done():
+		resultErr = ctx.Err()
+	case resultErr = <-errCh:
+	}
 
-    cancel()
-    close(p.done)
+	cancel()
+	close(p.done)
 
-    wg.Wait()
+	waitGroup.Wait()
 
-    p.sendMu.Lock()
+	p.sendMu.Lock()
 
-    for _, ch := range p.channels {
-        close(ch)
-    }
+	for _, ch := range p.channels {
+		close(ch)
+	}
 
-    p.sendMu.Unlock()
+	p.sendMu.Unlock()
 
-    return resultErr
+	return resultErr
 }

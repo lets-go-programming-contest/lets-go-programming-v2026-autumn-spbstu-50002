@@ -1,43 +1,43 @@
 package handlers
 
 import (
-    "context"
-    "errors"
-    "strings"
+	"context"
+	"errors"
+	"strings"
 )
 
 var errCantBeDecorated = errors.New("can't be decorated")
 
 func PrefixDecoratorFunc(
-    ctx context.Context,
-    input chan string,
-    output chan string,
+	ctx context.Context,
+	input chan string,
+	output chan string,
 ) error {
-    const prefix = "decorated: "
+	const prefix = "decorated: "
 
-    for {
-        select {
-        case <-ctx.Done():
-            return nil
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
 
-        case data, ok := <-input:
-            if !ok {
-                return nil
-            }
+		case data, ok := <-input:
+			if !ok {
+				return nil
+			}
 
-            if strings.Contains(data, "no decorator") {
-                return errCantBeDecorated
-            }
+			if strings.Contains(data, "no decorator") {
+				return errCantBeDecorated
+			}
 
-            if !strings.HasPrefix(data, prefix) {
-                data = prefix + data
-            }
+			if !strings.HasPrefix(data, prefix) {
+				data = prefix + data
+			}
 
-            select {
-            case <-ctx.Done():
-                return nil
-            case output <- data:
-            }
-        }
-    }
+			select {
+			case <-ctx.Done():
+				return nil
+			case output <- data:
+			}
+		}
+	}
 }

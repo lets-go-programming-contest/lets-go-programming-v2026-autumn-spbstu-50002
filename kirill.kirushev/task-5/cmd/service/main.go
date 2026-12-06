@@ -2,7 +2,6 @@ package main
 
 import (
     "context"
-    "fmt"
     "log"
 
     "github.com/qwwwf/task-5/pkg/conveyer"
@@ -41,7 +40,7 @@ func main() {
             log.Fatal(err)
         }
 
-        fmt.Println(value)
+        log.Print(value)
     }
 
     cancel()
