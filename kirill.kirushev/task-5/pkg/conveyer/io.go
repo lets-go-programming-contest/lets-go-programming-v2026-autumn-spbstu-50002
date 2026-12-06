@@ -11,7 +11,7 @@ func (p *Pipeline) Send(input string, data string) error {
 	p.sendMu.RLock()
 	defer p.sendMu.RUnlock()
 
-	ch, exists := p.channels[input]
+	inputChannel, exists := p.channels[input]
 	if !exists {
 		return errChanNotFound
 	}
@@ -25,18 +25,18 @@ func (p *Pipeline) Send(input string, data string) error {
 	select {
 	case <-p.done:
 		return errPipelineStopped
-	case ch <- data:
+	case inputChannel <- data:
 		return nil
 	}
 }
 
 func (p *Pipeline) Recv(output string) (string, error) {
-	ch, exists := p.channels[output]
+	outputChannel, exists := p.channels[output]
 	if !exists {
 		return "", errChanNotFound
 	}
 
-	data, ok := <-ch
+	data, ok := <-outputChannel
 	if !ok {
 		return "undefined", nil
 	}

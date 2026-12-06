@@ -57,8 +57,8 @@ func (p *Pipeline) Run(ctx context.Context) error {
 
 	p.sendMu.Lock()
 
-	for _, ch := range p.channels {
-		close(ch)
+	for _, channel := range p.channels {
+		close(channel)
 	}
 
 	p.sendMu.Unlock()

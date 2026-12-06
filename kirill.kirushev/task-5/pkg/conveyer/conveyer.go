@@ -36,12 +36,12 @@ func New(size int) *Pipeline {
 }
 
 func (p *Pipeline) getOrCreateChannel(name string) chan string {
-	if ch, exists := p.channels[name]; exists {
-		return ch
+	if channel, exists := p.channels[name]; exists {
+		return channel
 	}
 
-	ch := make(chan string, p.size)
-	p.channels[name] = ch
+	channel := make(chan string, p.size)
+	p.channels[name] = channel
 
-	return ch
+	return channel
 }

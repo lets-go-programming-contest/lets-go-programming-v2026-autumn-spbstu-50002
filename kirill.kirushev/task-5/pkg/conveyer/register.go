@@ -3,7 +3,7 @@ package conveyer
 import "context"
 
 func (p *Pipeline) RegisterDecorator(
-	fn func(context.Context, chan string, chan string) error,
+	handlerFunc func(context.Context, chan string, chan string) error,
 	input string,
 	output string,
 ) {
@@ -11,12 +11,12 @@ func (p *Pipeline) RegisterDecorator(
 	outputCh := p.getOrCreateChannel(output)
 
 	p.handlers = append(p.handlers, func(ctx context.Context) error {
-		return fn(ctx, inputCh, outputCh)
+		return handlerFunc(ctx, inputCh, outputCh)
 	})
 }
 
 func (p *Pipeline) RegisterMultiplexer(
-	fn func(context.Context, []chan string, chan string) error,
+	handlerFunc func(context.Context, []chan string, chan string) error,
 	inputs []string,
 	output string,
 ) {
@@ -29,12 +29,12 @@ func (p *Pipeline) RegisterMultiplexer(
 	outputCh := p.getOrCreateChannel(output)
 
 	p.handlers = append(p.handlers, func(ctx context.Context) error {
-		return fn(ctx, inputChs, outputCh)
+		return handlerFunc(ctx, inputChs, outputCh)
 	})
 }
 
 func (p *Pipeline) RegisterSeparator(
-	fn func(context.Context, chan string, []chan string) error,
+	handlerFunc func(context.Context, chan string, []chan string) error,
 	input string,
 	outputs []string,
 ) {
@@ -46,6 +46,6 @@ func (p *Pipeline) RegisterSeparator(
 	}
 
 	p.handlers = append(p.handlers, func(ctx context.Context) error {
-		return fn(ctx, inputCh, outputChs)
+		return handlerFunc(ctx, inputCh, outputChs)
 	})
 }
