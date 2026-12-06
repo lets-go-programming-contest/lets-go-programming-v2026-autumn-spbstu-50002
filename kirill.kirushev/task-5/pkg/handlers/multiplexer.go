@@ -16,7 +16,7 @@ func MultiplexerFunc(
 	for _, input := range inputs {
 		waitGroup.Add(1)
 
-		go func(ch chan string) {
+		go func(inputChannel chan string) {
 			defer waitGroup.Done()
 
 			for {
@@ -24,7 +24,7 @@ func MultiplexerFunc(
 				case <-ctx.Done():
 					return
 
-				case data, ok := <-ch:
+				case data, ok := <-inputChannel:
 					if !ok {
 						return
 					}

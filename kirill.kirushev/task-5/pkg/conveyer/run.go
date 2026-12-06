@@ -46,7 +46,7 @@ func (p *Pipeline) Run(ctx context.Context) error {
 
 	select {
 	case <-ctx.Done():
-		resultErr = ctx.Err()
+		resultErr = nil
 	case resultErr = <-errCh:
 	}
 
