@@ -1,49 +1,49 @@
 package handlers
 
 import (
-    "context"
-    "strings"
-    "sync"
+	"context"
+	"strings"
+	"sync"
 )
 
 func MultiplexerFunc(
-    ctx context.Context,
-    inputs []chan string,
-    output chan string,
+	ctx context.Context,
+	inputs []chan string,
+	output chan string,
 ) error {
-    var waitGroup sync.WaitGroup
+	var waitGroup sync.WaitGroup
 
-    for _, input := range inputs {
-        waitGroup.Add(1)
+	for _, input := range inputs {
+		waitGroup.Add(1)
 
-        go func(ch chan string) {
-            defer waitGroup.Done()
+		go func(ch chan string) {
+			defer waitGroup.Done()
 
-            for {
-                select {
-                case <-ctx.Done():
-                    return
+			for {
+				select {
+				case <-ctx.Done():
+					return
 
-                case data, ok := <-ch:
-                    if !ok {
-                        return
-                    }
+				case data, ok := <-ch:
+					if !ok {
+						return
+					}
 
-                    if strings.Contains(data, "no multiplexer") {
-                        continue
-                    }
+					if strings.Contains(data, "no multiplexer") {
+						continue
+					}
 
-                    select {
-                    case <-ctx.Done():
-                        return
-                    case output <- data:
-                    }
-                }
-            }
-        }(input)
-    }
+					select {
+					case <-ctx.Done():
+						return
+					case output <- data:
+					}
+				}
+			}
+		}(input)
+	}
 
-    waitGroup.Wait()
+	waitGroup.Wait()
 
-    return nil
+	return nil
 }

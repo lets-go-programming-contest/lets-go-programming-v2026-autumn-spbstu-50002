@@ -24,6 +24,7 @@ func (p *Pipeline) Run(ctx context.Context) error {
 	defer cancel()
 
 	errCh := make(chan error, 1)
+
 	var waitGroup sync.WaitGroup
 
 	for _, handler := range p.handlers {
