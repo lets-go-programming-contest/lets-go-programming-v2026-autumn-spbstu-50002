@@ -12,13 +12,28 @@ import (
 )
 
 type CurrencyXML struct {
-	NumCode  int    `xml:"NumCode"`
-	CharCode string `xml:"CharCode"`
-	Value    string `xml:"Value"`
+	NumCode  int     `xml:"NumCode"`
+	CharCode string  `xml:"CharCode"`
+	Value    xmlRate `xml:"Value"`
 }
 
 type CurrencyRatesXML struct {
 	Currencies []CurrencyXML `xml:"Valute"`
+}
+
+type xmlRate float64
+
+func (r *xmlRate) UnmarshalText(text []byte) error {
+	raw := strings.ReplaceAll(strings.TrimSpace(string(text)), ",", ".")
+
+	res, err := strconv.ParseFloat(raw, 64)
+	if err != nil {
+		return fmt.Errorf("failed to parse value: %w", err)
+	}
+
+	*r = xmlRate(res)
+
+	return nil
 }
 
 func ParseXML(path string) ([]currency.Currency, error) {
@@ -43,28 +58,12 @@ func ParseXML(path string) ([]currency.Currency, error) {
 	rates := make([]currency.Currency, 0, len(rawXML.Currencies))
 
 	for _, item := range rawXML.Currencies {
-		parsed, err := ConvertXMLValueToFloat(item.Value)
-		if err != nil {
-			return nil, fmt.Errorf("failed to convert string to float: %w", err)
-		}
-
 		rates = append(rates, currency.Currency{
 			NumCode:  item.NumCode,
 			CharCode: item.CharCode,
-			Value:    parsed,
+			Value:    currency.Rate(item.Value),
 		})
 	}
 
 	return rates, nil
-}
-
-func ConvertXMLValueToFloat(value string) (float64, error) {
-	raw := strings.ReplaceAll(strings.TrimSpace(value), ",", ".")
-
-	res, err := strconv.ParseFloat(raw, 64)
-	if err != nil {
-		return 0, fmt.Errorf("failed to parse value: %w", err)
-	}
-
-	return res, nil
 }
