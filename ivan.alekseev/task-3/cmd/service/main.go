@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"sort"
+
+	"github.com/shokerchannel2007-stack/task-3/internal/currency"
 )
 
 func main() {
@@ -23,14 +25,14 @@ func run(configPath string) error {
 		return err
 	}
 
-	currencies, err := loadCurrencies(inputFile)
+	currencies, err := currency.Load(inputFile)
 	if err != nil {
 		return err
 	}
 
 	sort.Slice(currencies, func(i, j int) bool {
-		return currencies[i].value > currencies[j].value
+		return currencies[i].Value > currencies[j].Value
 	})
 
-	return saveCurrencies(outputFile, currencies)
+	return currency.Save(outputFile, currencies)
 }
