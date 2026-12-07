@@ -27,12 +27,16 @@ func run(configPath string) error {
 
 	currencies, err := currency.Load(inputFile)
 	if err != nil {
-		return err
+		return fmt.Errorf("load currencies: %w", err)
 	}
 
 	sort.Slice(currencies, func(i, j int) bool {
 		return currencies[i].Value > currencies[j].Value
 	})
 
-	return currency.Save(outputFile, currencies)
+	if err := currency.Save(outputFile, currencies); err != nil {
+		return fmt.Errorf("save currencies: %w", err)
+	}
+
+	return nil
 }
