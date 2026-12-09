@@ -11,18 +11,19 @@ import (
 )
 
 func main() {
-	c := conveyer.New(1)
+	pipeline := conveyer.New(1)
 	branches := []string{"left", "right"}
-	c.RegisterDecorator(handlers.PrefixDecoratorFunc, "input", "decorated")
-	c.RegisterSeparator(handlers.SeparatorFunc, "decorated", branches)
-	c.RegisterMultiplexer(handlers.MultiplexerFunc, branches, "output")
+
+	pipeline.RegisterDecorator(handlers.PrefixDecoratorFunc, "input", "decorated")
+	pipeline.RegisterSeparator(handlers.SeparatorFunc, "decorated", branches)
+	pipeline.RegisterMultiplexer(handlers.MultiplexerFunc, branches, "output")
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	group, ctx := errgroup.WithContext(ctx)
 	group.Go(func() error {
-		if err := c.Run(ctx); err != nil {
+		if err := pipeline.Run(ctx); err != nil {
 			return fmt.Errorf("run pipeline: %w", err)
 		}
 
@@ -31,11 +32,11 @@ func main() {
 	group.Go(func() error {
 		defer cancel()
 
-		if err := c.Send("input", "hello"); err != nil {
+		if err := pipeline.Send("input", "hello"); err != nil {
 			return fmt.Errorf("send message: %w", err)
 		}
 
-		data, err := c.Recv("output")
+		data, err := pipeline.Recv("output")
 		if err != nil {
 			return fmt.Errorf("receive message: %w", err)
 		}

@@ -34,7 +34,7 @@ func New(size int) *Conveyer {
 }
 
 func (c *Conveyer) Send(name, data string) error {
-	ch, ok := c.channels[name]
+	channel, ok := c.channels[name]
 	if !ok {
 		return errChanNotFound
 	}
@@ -49,7 +49,7 @@ func (c *Conveyer) Send(name, data string) error {
 	}
 
 	select {
-	case ch <- data:
+	case channel <- data:
 		return nil
 	case <-c.done:
 		return errStopped
@@ -57,13 +57,13 @@ func (c *Conveyer) Send(name, data string) error {
 }
 
 func (c *Conveyer) Recv(name string) (string, error) {
-	ch, ok := c.channels[name]
+	channel, ok := c.channels[name]
 	if !ok {
 		return "", errChanNotFound
 	}
 
-	data, ok := <-ch
-	if !ok {
+	data, open := <-channel
+	if !open {
 		return undefined, nil
 	}
 

@@ -3,13 +3,13 @@ package conveyer
 import "context"
 
 func (c *Conveyer) channel(name string) chan string {
-	ch, ok := c.channels[name]
+	channel, ok := c.channels[name]
 	if !ok {
-		ch = make(chan string, c.size)
-		c.channels[name] = ch
+		channel = make(chan string, c.size)
+		c.channels[name] = channel
 	}
 
-	return ch
+	return channel
 }
 
 func (c *Conveyer) channelList(names []string) []chan string {

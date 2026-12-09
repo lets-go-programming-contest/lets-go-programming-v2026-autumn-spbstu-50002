@@ -7,18 +7,18 @@ import (
 )
 
 func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan string) error {
-	var wg sync.WaitGroup
+	var workers sync.WaitGroup
 
-	wg.Add(len(inputs))
+	workers.Add(len(inputs))
 
 	for _, input := range inputs {
 		go func() {
-			defer wg.Done()
+			defer workers.Done()
 			forward(ctx, input, output)
 		}()
 	}
 
-	wg.Wait()
+	workers.Wait()
 
 	return nil
 }
