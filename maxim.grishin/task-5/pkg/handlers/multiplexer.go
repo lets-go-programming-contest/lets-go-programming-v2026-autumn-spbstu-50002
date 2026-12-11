@@ -6,38 +6,49 @@ import (
 	"sync"
 )
 
+const noMultiplexerMark = "no multiplexer"
+
 func MultiplexerFunc(
 	ctx context.Context,
 	inputs []chan string,
 	output chan string,
 ) error {
-	var wg sync.WaitGroup
-	wg.Add(len(inputs))
+	var waitGroup sync.WaitGroup
+
+	waitGroup.Add(len(inputs))
 
 	for _, input := range inputs {
-		go func(in chan string) {
-			defer wg.Done()
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case data, ok := <-in:
-					if !ok {
-						return
-					}
-					if strings.Contains(data, "no multiplexer") {
-						continue
-					}
-					select {
-					case output <- data:
-					case <-ctx.Done():
-						return
-					}
-				}
-			}
+		go func(source chan string) {
+			defer waitGroup.Done()
+
+			forward(ctx, source, output)
 		}(input)
 	}
 
-	wg.Wait()
+	waitGroup.Wait()
+
 	return nil
+}
+
+func forward(ctx context.Context, source chan string, output chan string) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case data, opened := <-source:
+			if !opened {
+				return
+			}
+
+			if strings.Contains(data, noMultiplexerMark) {
+				continue
+			}
+
+			select {
+			case output <- data:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}
 }

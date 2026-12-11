@@ -6,7 +6,12 @@ import (
 	"strings"
 )
 
-const decoratorPrefix = "decorated: "
+const (
+	decoratorPrefix = "decorated: "
+	noDecoratorMark = "no decorator"
+)
+
+var ErrCantBeDecorated = errors.New("can't be decorated")
 
 func PrefixDecoratorFunc(
 	ctx context.Context,
@@ -17,16 +22,19 @@ func PrefixDecoratorFunc(
 		select {
 		case <-ctx.Done():
 			return nil
-		case data, ok := <-input:
-			if !ok {
+		case data, opened := <-input:
+			if !opened {
 				return nil
 			}
-			if strings.Contains(data, "no decorator") {
-				return errors.New("can't be decorated")
+
+			if strings.Contains(data, noDecoratorMark) {
+				return ErrCantBeDecorated
 			}
+
 			if !strings.HasPrefix(data, decoratorPrefix) {
 				data = decoratorPrefix + data
 			}
+
 			select {
 			case output <- data:
 			case <-ctx.Done():

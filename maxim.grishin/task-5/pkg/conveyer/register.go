@@ -3,7 +3,7 @@ package conveyer
 import "context"
 
 func (c *Conveyer) RegisterDecorator(
-	fn func(
+	handler func(
 		ctx context.Context,
 		input chan string,
 		output chan string,
@@ -11,16 +11,16 @@ func (c *Conveyer) RegisterDecorator(
 	input string,
 	output string,
 ) {
-	in := c.getOrCreate(input)
-	out := c.getOrCreate(output)
+	inChan := c.getOrCreate(input)
+	outChan := c.getOrCreate(output)
 
 	c.addTask(func(ctx context.Context) error {
-		return fn(ctx, in, out)
+		return handler(ctx, inChan, outChan)
 	})
 }
 
 func (c *Conveyer) RegisterMultiplexer(
-	fn func(
+	handler func(
 		ctx context.Context,
 		inputs []chan string,
 		output chan string,
@@ -28,19 +28,21 @@ func (c *Conveyer) RegisterMultiplexer(
 	inputs []string,
 	output string,
 ) {
-	ins := make([]chan string, len(inputs))
-	for i, name := range inputs {
-		ins[i] = c.getOrCreate(name)
+	inChans := make([]chan string, len(inputs))
+
+	for idx, name := range inputs {
+		inChans[idx] = c.getOrCreate(name)
 	}
-	out := c.getOrCreate(output)
+
+	outChan := c.getOrCreate(output)
 
 	c.addTask(func(ctx context.Context) error {
-		return fn(ctx, ins, out)
+		return handler(ctx, inChans, outChan)
 	})
 }
 
 func (c *Conveyer) RegisterSeparator(
-	fn func(
+	handler func(
 		ctx context.Context,
 		input chan string,
 		outputs []chan string,
@@ -48,13 +50,14 @@ func (c *Conveyer) RegisterSeparator(
 	input string,
 	outputs []string,
 ) {
-	in := c.getOrCreate(input)
-	outs := make([]chan string, len(outputs))
-	for i, name := range outputs {
-		outs[i] = c.getOrCreate(name)
+	inChan := c.getOrCreate(input)
+	outChans := make([]chan string, len(outputs))
+
+	for idx, name := range outputs {
+		outChans[idx] = c.getOrCreate(name)
 	}
 
 	c.addTask(func(ctx context.Context) error {
-		return fn(ctx, in, outs)
+		return handler(ctx, inChan, outChans)
 	})
 }

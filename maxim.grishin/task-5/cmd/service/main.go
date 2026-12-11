@@ -2,84 +2,105 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"log"
 
 	"github.com/ssealzz/task-5/pkg/conveyer"
 	"github.com/ssealzz/task-5/pkg/handlers"
 )
 
-func start(c *conveyer.Conveyer) (context.CancelFunc, <-chan error) {
+const chanSize = 10
+
+func start(pipe *conveyer.Conveyer) (context.CancelFunc, <-chan error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
+
 	go func() {
-		done <- c.Run(ctx)
+		done <- pipe.Run(ctx)
 	}()
+
 	return cancel, done
 }
 
-func recv(c *conveyer.Conveyer, name string) {
-	data, err := c.Recv(name)
-	fmt.Printf("  recv %s: %q err=%v\n", name, data, err)
+func send(pipe *conveyer.Conveyer, name string, data string) {
+	err := pipe.Send(name, data)
+	if err != nil {
+		log.Printf("  send %s: %v", name, err)
+	}
+}
+
+func recv(pipe *conveyer.Conveyer, name string) {
+	data, err := pipe.Recv(name)
+	log.Printf("  recv %s: %q err=%v", name, data, err)
 }
 
 func testDecorator() {
-	fmt.Println("decorator:")
-	c := conveyer.New(10)
-	c.RegisterDecorator(handlers.PrefixDecoratorFunc, "in", "out")
-	cancel, done := start(c)
+	log.Println("decorator:")
 
-	c.Send("in", "hello")
-	c.Send("in", "decorated: world")
-	recv(c, "out")
-	recv(c, "out")
+	pipe := conveyer.New(chanSize)
+	pipe.RegisterDecorator(handlers.PrefixDecoratorFunc, "in", "out")
 
-	c.Send("in", "no decorator here")
-	fmt.Printf("  run error: %v\n", <-done)
+	cancel, done := start(pipe)
+
+	send(pipe, "in", "hello")
+	send(pipe, "in", "decorated: world")
+	recv(pipe, "out")
+	recv(pipe, "out")
+	send(pipe, "in", "no decorator here")
+
+	log.Printf("  run error: %v", <-done)
 	cancel()
 }
 
 func testMultiplexer() {
-	fmt.Println("multiplexer:")
-	c := conveyer.New(10)
-	c.RegisterMultiplexer(handlers.MultiplexerFunc, []string{"in1", "in2"}, "out")
-	cancel, done := start(c)
+	log.Println("multiplexer:")
 
-	c.Send("in1", "a")
-	c.Send("in2", "no multiplexer b")
-	c.Send("in2", "c")
-	recv(c, "out")
-	recv(c, "out")
+	pipe := conveyer.New(chanSize)
+	pipe.RegisterMultiplexer(handlers.MultiplexerFunc, []string{"in1", "in2"}, "out")
+
+	cancel, done := start(pipe)
+
+	send(pipe, "in1", "a")
+	send(pipe, "in2", "no multiplexer b")
+	send(pipe, "in2", "c")
+	recv(pipe, "out")
+	recv(pipe, "out")
 
 	cancel()
-	fmt.Printf("  run error: %v\n", <-done)
-	recv(c, "out")
+	log.Printf("  run error: %v", <-done)
+	recv(pipe, "out")
 }
 
 func testSeparator() {
-	fmt.Println("separator:")
-	c := conveyer.New(10)
-	c.RegisterSeparator(handlers.SeparatorFunc, "in", []string{"out1", "out2"})
-	cancel, done := start(c)
+	log.Println("separator:")
 
-	c.Send("in", "1")
-	c.Send("in", "2")
-	c.Send("in", "3")
-	recv(c, "out1")
-	recv(c, "out2")
-	recv(c, "out1")
+	pipe := conveyer.New(chanSize)
+	pipe.RegisterSeparator(handlers.SeparatorFunc, "in", []string{"out1", "out2"})
+
+	cancel, done := start(pipe)
+
+	send(pipe, "in", "1")
+	send(pipe, "in", "2")
+	send(pipe, "in", "3")
+	recv(pipe, "out1")
+	recv(pipe, "out2")
+	recv(pipe, "out1")
 
 	cancel()
-	fmt.Printf("  run error: %v\n", <-done)
+	log.Printf("  run error: %v", <-done)
+}
+
+func testUnknownChan() {
+	log.Println("unknown chan:")
+
+	pipe := conveyer.New(1)
+
+	send(pipe, "missing", "x")
+	recv(pipe, "missing")
 }
 
 func main() {
 	testDecorator()
 	testMultiplexer()
 	testSeparator()
-
-	c := conveyer.New(1)
-	fmt.Println("unknown chan:")
-	fmt.Printf("  send err: %v\n", c.Send("missing", "x"))
-	_, err := c.Recv("missing")
-	fmt.Printf("  recv err: %v\n", err)
+	testUnknownChan()
 }
