@@ -23,6 +23,7 @@ func PrefixDecoratorFunc(ctx context.Context, input chan string, output chan str
 			if strings.Contains(value, "no decorator") {
 				return errCantBeDecorated
 			}
+
 			if !strings.HasPrefix(value, decoratorPrefix) {
 				value = decoratorPrefix + value
 			}

@@ -172,12 +172,15 @@ func (conveyer *Conveyer) Run(ctx context.Context) error {
 
 			if handlerError != nil && runError == nil {
 				runError = handlerError
+
 				cancel()
+
 				contextDone = nil
 			}
 
 		case <-contextDone:
 			cancel()
+
 			contextDone = nil
 		}
 	}
@@ -210,6 +213,7 @@ func (conveyer *Conveyer) findChannel(name string) (chan string, bool) {
 	defer conveyer.mu.RUnlock()
 
 	channel, exists := conveyer.channels[name]
+
 	return channel, exists
 }
 
@@ -221,6 +225,7 @@ func (conveyer *Conveyer) create(name string) chan string {
 
 	channel = make(chan string, conveyer.size)
 	conveyer.channels[name] = channel
+
 	return channel
 }
 
