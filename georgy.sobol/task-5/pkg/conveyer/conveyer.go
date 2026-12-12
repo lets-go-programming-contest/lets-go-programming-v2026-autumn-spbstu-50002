@@ -139,6 +139,7 @@ func (conveyer *Conveyer) Run(ctx context.Context) error {
 	conveyer.mu.Lock()
 	if conveyer.started {
 		conveyer.mu.Unlock()
+
 		return ErrAlreadyRun
 	}
 
