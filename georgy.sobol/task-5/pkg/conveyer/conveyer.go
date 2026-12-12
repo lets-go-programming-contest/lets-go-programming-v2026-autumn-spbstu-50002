@@ -34,11 +34,8 @@ func New(size int) *Conveyer {
 
 	return &Conveyer{
 		size:     size,
-		mu:       sync.RWMutex{},
-		sendMu:   sync.RWMutex{},
 		channels: make(map[string]chan string),
 		handlers: make([]handlerFunc, 0),
-		started:  false,
 		stop:     make(chan struct{}),
 	}
 }
@@ -136,10 +133,13 @@ func (conveyer *Conveyer) Recv(output string) (string, error) {
 }
 
 func (conveyer *Conveyer) Run(ctx context.Context) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
 	conveyer.mu.Lock()
 	if conveyer.started {
 		conveyer.mu.Unlock()
-
 		return ErrAlreadyRun
 	}
 
@@ -148,22 +148,21 @@ func (conveyer *Conveyer) Run(ctx context.Context) error {
 	conveyer.mu.Unlock()
 
 	runContext, cancel := context.WithCancel(ctx)
+	defer cancel()
+
 	results := make(chan error, len(handlers))
-
 	var workerGroup sync.WaitGroup
-
 	workerGroup.Add(len(handlers))
 
 	for _, handler := range handlers {
-		go func(currentHandler handlerFunc) {
+		currentHandler := handler
+		go func() {
 			defer workerGroup.Done()
-
 			results <- currentHandler(runContext)
-		}(handler)
+		}()
 	}
 
 	var runError error
-
 	completedHandlers := 0
 	waiting := true
 
@@ -171,18 +170,11 @@ func (conveyer *Conveyer) Run(ctx context.Context) error {
 		select {
 		case handlerError := <-results:
 			completedHandlers++
-
 			if handlerError != nil {
 				runError = handlerError
-
-				cancel()
-
 				waiting = false
 			}
-
 		case <-ctx.Done():
-			cancel()
-
 			waiting = false
 		}
 	}
@@ -190,6 +182,12 @@ func (conveyer *Conveyer) Run(ctx context.Context) error {
 	cancel()
 	workerGroup.Wait()
 	conveyer.closeChannels()
+
+	for remaining := len(handlers) - completedHandlers; remaining > 0; remaining-- {
+		if handlerError := <-results; handlerError != nil && runError == nil {
+			runError = handlerError
+		}
+	}
 
 	if runError != nil {
 		return fmt.Errorf("handler error: %w", runError)
@@ -217,7 +215,6 @@ func (conveyer *Conveyer) findChannel(name string) (chan string, bool) {
 	defer conveyer.mu.RUnlock()
 
 	channel, exists := conveyer.channels[name]
-
 	return channel, exists
 }
 
@@ -229,7 +226,6 @@ func (conveyer *Conveyer) create(name string) chan string {
 
 	channel = make(chan string, conveyer.size)
 	conveyer.channels[name] = channel
-
 	return channel
 }
 
