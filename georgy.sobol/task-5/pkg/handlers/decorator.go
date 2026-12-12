@@ -11,10 +11,6 @@ const decoratorPrefix = "decorated: "
 var errCantBeDecorated = errors.New("can't be decorated")
 
 func PrefixDecoratorFunc(ctx context.Context, input chan string, output chan string) error {
-	if ctx == nil {
-		ctx = context.Background()
-	}
-
 	for {
 		select {
 		case <-ctx.Done():

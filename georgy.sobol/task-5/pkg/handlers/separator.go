@@ -5,32 +5,25 @@ import (
 	"errors"
 )
 
-var errNoOutputs = errors.New("separator needs at least one output channel")
+var errNoChannels = errors.New("separator needs at least one output")
 
 func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string) error {
-	if ctx == nil {
-		ctx = context.Background()
-	}
 	if len(outputs) == 0 {
-		return errNoOutputs
+		return errNoChannels
 	}
 
-	next := 0
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case value, ok := <-input:
-			if !ok {
-				return nil
-			}
+	outputIndex := 0
 
-			select {
-			case <-ctx.Done():
-				return nil
-			case outputs[next] <- value:
-				next = (next + 1) % len(outputs)
-			}
+	for {
+		value, ok := receive(ctx, input)
+		if !ok {
+			return nil
 		}
+
+		if !send(ctx, outputs[outputIndex], value) {
+			return nil
+		}
+
+		outputIndex = (outputIndex + 1) % len(outputs)
 	}
 }

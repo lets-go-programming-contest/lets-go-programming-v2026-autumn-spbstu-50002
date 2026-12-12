@@ -34,8 +34,11 @@ func New(size int) *Conveyer {
 
 	return &Conveyer{
 		size:     size,
+		mu:       sync.RWMutex{},
+		sendMu:   sync.RWMutex{},
 		channels: make(map[string]chan string),
 		handlers: make([]handlerFunc, 0),
+		started:  false,
 		stop:     make(chan struct{}),
 	}
 }
@@ -133,10 +136,6 @@ func (conveyer *Conveyer) Recv(output string) (string, error) {
 }
 
 func (conveyer *Conveyer) Run(ctx context.Context) error {
-	if ctx == nil {
-		ctx = context.Background()
-	}
-
 	conveyer.mu.Lock()
 	if conveyer.started {
 		conveyer.mu.Unlock()
@@ -151,43 +150,39 @@ func (conveyer *Conveyer) Run(ctx context.Context) error {
 	defer cancel()
 
 	results := make(chan error, len(handlers))
-	var workerGroup sync.WaitGroup
-	workerGroup.Add(len(handlers))
 
 	for _, handler := range handlers {
 		currentHandler := handler
-		go func() {
-			defer workerGroup.Done()
+
+		worker := func() {
 			results <- currentHandler(runContext)
-		}()
+		}
+		go worker()
 	}
 
 	var runError error
-	completedHandlers := 0
-	waiting := true
 
-	for completedHandlers < len(handlers) && waiting {
+	completedHandlers := 0
+	contextDone := ctx.Done()
+
+	for completedHandlers < len(handlers) {
 		select {
 		case handlerError := <-results:
 			completedHandlers++
-			if handlerError != nil {
+
+			if handlerError != nil && runError == nil {
 				runError = handlerError
-				waiting = false
+				cancel()
+				contextDone = nil
 			}
-		case <-ctx.Done():
-			waiting = false
+
+		case <-contextDone:
+			cancel()
+			contextDone = nil
 		}
 	}
 
-	cancel()
-	workerGroup.Wait()
 	conveyer.closeChannels()
-
-	for remaining := len(handlers) - completedHandlers; remaining > 0; remaining-- {
-		if handlerError := <-results; handlerError != nil && runError == nil {
-			runError = handlerError
-		}
-	}
 
 	if runError != nil {
 		return fmt.Errorf("handler error: %w", runError)
