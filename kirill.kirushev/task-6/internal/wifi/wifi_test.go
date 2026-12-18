@@ -10,7 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+var errNetworkUnavailable = errors.New("network unavailable")
+
 func TestGetAddressesSuccess(t *testing.T) {
+	t.Parallel()
+
 	wifiMock := NewWiFiHandle(t)
 
 	firstAddress := net.HardwareAddr{0x00, 0x11, 0x22, 0x33, 0x44, 0x55}
@@ -44,9 +48,11 @@ func TestGetAddressesSuccess(t *testing.T) {
 }
 
 func TestGetAddressesError(t *testing.T) {
+	t.Parallel()
+
 	wifiMock := NewWiFiHandle(t)
 
-	expectedErr := errors.New("network unavailable")
+	expectedErr := errNetworkUnavailable
 
 	wifiMock.EXPECT().
 		Interfaces().
@@ -63,6 +69,8 @@ func TestGetAddressesError(t *testing.T) {
 }
 
 func TestGetNamesSuccess(t *testing.T) {
+	t.Parallel()
+
 	wifiMock := NewWiFiHandle(t)
 
 	interfaces := []*wifi.Interface{
@@ -84,9 +92,11 @@ func TestGetNamesSuccess(t *testing.T) {
 }
 
 func TestGetNamesError(t *testing.T) {
+	t.Parallel()
+
 	wifiMock := NewWiFiHandle(t)
 
-	expectedErr := errors.New("network unavailable")
+	expectedErr := errNetworkUnavailable
 
 	wifiMock.EXPECT().
 		Interfaces().

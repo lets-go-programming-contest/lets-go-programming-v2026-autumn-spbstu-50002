@@ -9,7 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+var (
+	errDatabaseUnavailable = errors.New("database unavailable")
+	errReadingRows         = errors.New("error reading rows")
+)
+
 func TestGetNamesSuccess(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New(
 		sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual),
 	)
@@ -33,13 +40,15 @@ func TestGetNamesSuccess(t *testing.T) {
 }
 
 func TestGetNamesQueryError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New(
 		sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual),
 	)
 	require.NoError(t, err)
 	defer database.Close()
 
-	expectedErr := errors.New("database unavailable")
+	expectedErr := errDatabaseUnavailable
 
 	mock.ExpectQuery("SELECT name FROM users").
 		WillReturnError(expectedErr)
@@ -54,6 +63,8 @@ func TestGetNamesQueryError(t *testing.T) {
 }
 
 func TestGetNamesScanError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New(
 		sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual),
 	)
@@ -76,13 +87,15 @@ func TestGetNamesScanError(t *testing.T) {
 }
 
 func TestGetNamesRowsError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New(
 		sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual),
 	)
 	require.NoError(t, err)
 	defer database.Close()
 
-	expectedErr := errors.New("error reading rows")
+	expectedErr := errReadingRows
 
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow("Ivan").
@@ -103,6 +116,8 @@ func TestGetNamesRowsError(t *testing.T) {
 }
 
 func TestGetUniqueNamesSuccess(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New(
 		sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual),
 	)
@@ -127,13 +142,15 @@ func TestGetUniqueNamesSuccess(t *testing.T) {
 }
 
 func TestGetUniqueNamesQueryError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New(
 		sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual),
 	)
 	require.NoError(t, err)
 	defer database.Close()
 
-	expectedErr := errors.New("database unavailable")
+	expectedErr := errDatabaseUnavailable
 
 	mock.ExpectQuery("SELECT DISTINCT name FROM users").
 		WillReturnError(expectedErr)
@@ -148,6 +165,8 @@ func TestGetUniqueNamesQueryError(t *testing.T) {
 }
 
 func TestGetUniqueNamesScanError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New(
 		sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual),
 	)
@@ -170,13 +189,15 @@ func TestGetUniqueNamesScanError(t *testing.T) {
 }
 
 func TestGetUniqueNamesRowsError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New(
 		sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual),
 	)
 	require.NoError(t, err)
 	defer database.Close()
 
-	expectedErr := errors.New("error reading rows")
+	expectedErr := errReadingRows
 
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow("Ivan").
