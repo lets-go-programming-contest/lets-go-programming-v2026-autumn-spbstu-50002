@@ -26,7 +26,12 @@ var errTest = errors.New("test error")
 
 type fetcher func(service db.DBService) ([]string, error)
 
-func newService(t *testing.T) (db.DBService, sqlmock.Sqlmock) {
+type testEnv struct {
+	service db.DBService
+	mock    sqlmock.Sqlmock
+}
+
+func newEnv(t *testing.T) testEnv {
 	t.Helper()
 
 	conn, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
@@ -34,20 +39,20 @@ func newService(t *testing.T) (db.DBService, sqlmock.Sqlmock) {
 
 	t.Cleanup(func() { _ = conn.Close() })
 
-	return db.New(conn), mock
+	return testEnv{service: db.New(conn), mock: mock}
 }
 
 func checkSuccess(t *testing.T, query string, fetch fetcher, rows *sqlmock.Rows, want []string) {
 	t.Helper()
 
-	service, mock := newService(t)
-	mock.ExpectQuery(query).WillReturnRows(rows)
+	env := newEnv(t)
+	env.mock.ExpectQuery(query).WillReturnRows(rows)
 
-	got, err := fetch(service)
+	got, err := fetch(env.service)
 
 	require.NoError(t, err)
 	require.Equal(t, want, got)
-	require.NoError(t, mock.ExpectationsWereMet())
+	require.NoError(t, env.mock.ExpectationsWereMet())
 }
 
 func checkFailure(
@@ -59,14 +64,14 @@ func checkFailure(
 ) error {
 	t.Helper()
 
-	service, mock := newService(t)
-	expectation(mock.ExpectQuery(query))
+	env := newEnv(t)
+	expectation(env.mock.ExpectQuery(query))
 
-	got, err := fetch(service)
+	got, err := fetch(env.service)
 
 	require.ErrorContains(t, err, prefix)
 	require.Nil(t, got)
-	require.NoError(t, mock.ExpectationsWereMet())
+	require.NoError(t, env.mock.ExpectationsWereMet())
 
 	return err
 }
@@ -131,9 +136,9 @@ func runScenarios(t *testing.T, query string, fetch fetcher) {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	service, _ := newService(t)
+	env := newEnv(t)
 
-	require.NotNil(t, service.DB)
+	require.NotNil(t, env.service.DB)
 }
 
 func TestGetNames(t *testing.T) {
