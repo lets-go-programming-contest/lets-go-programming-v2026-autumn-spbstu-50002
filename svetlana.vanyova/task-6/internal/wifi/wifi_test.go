@@ -11,13 +11,19 @@ import (
 	service "github.com/KarKar07/task-6/internal/wifi"
 )
 
+var errAdapter = errors.New("adapter unavailable")
+
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	handle := NewMockWiFiHandle(t)
 
 	require.Same(t, handle, service.New(handle).WiFi)
 }
 
 func TestGetNamesSuccess(t *testing.T) {
+	t.Parallel()
+
 	handle := NewMockWiFiHandle(t)
 
 	interfaces := []*wifi.Interface{
@@ -36,6 +42,8 @@ func TestGetNamesSuccess(t *testing.T) {
 }
 
 func TestGetNamesEmpty(t *testing.T) {
+	t.Parallel()
+
 	handle := NewMockWiFiHandle(t)
 
 	handle.On("Interfaces").
@@ -49,22 +57,24 @@ func TestGetNamesEmpty(t *testing.T) {
 }
 
 func TestGetNamesError(t *testing.T) {
+	t.Parallel()
+
 	handle := NewMockWiFiHandle(t)
 
-	failure := errors.New("adapter unavailable")
-
 	handle.On("Interfaces").
-		Return(nil, failure).
+		Return(nil, errAdapter).
 		Once()
 
 	got, err := service.New(handle).GetNames()
 
-	require.ErrorIs(t, err, failure)
+	require.ErrorIs(t, err, errAdapter)
 	require.ErrorContains(t, err, "getting interfaces:")
 	require.Nil(t, got)
 }
 
 func TestGetAddressesSuccess(t *testing.T) {
+	t.Parallel()
+
 	handle := NewMockWiFiHandle(t)
 
 	addr := net.HardwareAddr{2, 4, 6, 8, 10, 12}
@@ -86,6 +96,8 @@ func TestGetAddressesSuccess(t *testing.T) {
 }
 
 func TestGetAddressesEmpty(t *testing.T) {
+	t.Parallel()
+
 	handle := NewMockWiFiHandle(t)
 
 	handle.On("Interfaces").
@@ -99,17 +111,17 @@ func TestGetAddressesEmpty(t *testing.T) {
 }
 
 func TestGetAddressesError(t *testing.T) {
+	t.Parallel()
+
 	handle := NewMockWiFiHandle(t)
 
-	failure := errors.New("adapter unavailable")
-
 	handle.On("Interfaces").
-		Return(nil, failure).
+		Return(nil, errAdapter).
 		Once()
 
 	got, err := service.New(handle).GetAddresses()
 
-	require.ErrorIs(t, err, failure)
+	require.ErrorIs(t, err, errAdapter)
 	require.ErrorContains(t, err, "getting interfaces:")
 	require.Nil(t, got)
 }

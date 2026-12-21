@@ -1,4 +1,4 @@
-package db
+package db_test
 
 import (
 	"errors"
@@ -6,6 +6,8 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
+
+	"github.com/KarKar07/task-6/internal/db"
 )
 
 const (
@@ -13,8 +15,19 @@ const (
 	uniqueNamesQuery = "SELECT DISTINCT name FROM users"
 )
 
-func setupDB(t *testing.T) (DBService, sqlmock.Sqlmock) {
+var (
+	errQuery = errors.New("query failed")
+	errRead  = errors.New("read failed")
+)
+
+type testDB struct {
+	service db.DBService
+	mock    sqlmock.Sqlmock
+}
+
+func setupDB(t *testing.T) testDB {
 	t.Helper()
+
 	conn, mock, err := sqlmock.New(
 		sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual),
 	)
@@ -27,10 +40,12 @@ func setupDB(t *testing.T) (DBService, sqlmock.Sqlmock) {
 		require.NoError(t, mock.ExpectationsWereMet())
 	})
 
-	return New(conn), mock
+	return testDB{service: db.New(conn), mock: mock}
 }
 
 func TestNew(t *testing.T) {
+	t.Parallel()
+
 	conn, _, err := sqlmock.New()
 	require.NoError(t, err)
 
@@ -38,166 +53,180 @@ func TestNew(t *testing.T) {
 		_ = conn.Close()
 	})
 
-	require.Same(t, conn, New(conn).DB)
+	require.Same(t, conn, db.New(conn).DB)
 }
 
 func TestGetNamesSuccess(t *testing.T) {
-	service, mock := setupDB(t)
+	t.Parallel()
+
+	env := setupDB(t)
 
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow("Mila").
 		AddRow("Denis").
 		AddRow("Mila")
 
-	mock.ExpectQuery(namesQuery).
+	env.mock.ExpectQuery(namesQuery).
 		WillReturnRows(rows).
 		RowsWillBeClosed()
 
-	names, err := service.GetNames()
+	names, err := env.service.GetNames()
 
 	require.NoError(t, err)
 	require.Equal(t, []string{"Mila", "Denis", "Mila"}, names)
 }
 
 func TestGetNamesEmpty(t *testing.T) {
-	service, mock := setupDB(t)
+	t.Parallel()
 
-	mock.ExpectQuery(namesQuery).
+	env := setupDB(t)
+
+	env.mock.ExpectQuery(namesQuery).
 		WillReturnRows(sqlmock.NewRows([]string{"name"})).
 		RowsWillBeClosed()
 
-	names, err := service.GetNames()
+	names, err := env.service.GetNames()
 
 	require.NoError(t, err)
 	require.Nil(t, names)
 }
 
 func TestGetNamesQueryError(t *testing.T) {
-	service, mock := setupDB(t)
+	t.Parallel()
 
-	failure := errors.New("query failed")
+	env := setupDB(t)
 
-	mock.ExpectQuery(namesQuery).
-		WillReturnError(failure)
+	env.mock.ExpectQuery(namesQuery).
+		WillReturnError(errQuery)
 
-	names, err := service.GetNames()
+	names, err := env.service.GetNames()
 
-	require.ErrorIs(t, err, failure)
+	require.ErrorIs(t, err, errQuery)
 	require.ErrorContains(t, err, "db query:")
 	require.Nil(t, names)
 }
 
 func TestGetNamesScanError(t *testing.T) {
-	service, mock := setupDB(t)
+	t.Parallel()
+
+	env := setupDB(t)
 
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow(nil)
 
-	mock.ExpectQuery(namesQuery).
+	env.mock.ExpectQuery(namesQuery).
 		WillReturnRows(rows).
 		RowsWillBeClosed()
 
-	names, err := service.GetNames()
+	names, err := env.service.GetNames()
 
 	require.ErrorContains(t, err, "rows scanning:")
 	require.Nil(t, names)
 }
 
 func TestGetNamesRowsError(t *testing.T) {
-	service, mock := setupDB(t)
+	t.Parallel()
 
-	failure := errors.New("read failed")
+	env := setupDB(t)
+
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow("Mila").
-		RowError(0, failure)
+		RowError(0, errRead)
 
-	mock.ExpectQuery(namesQuery).
+	env.mock.ExpectQuery(namesQuery).
 		WillReturnRows(rows).
 		RowsWillBeClosed()
 
-	names, err := service.GetNames()
+	names, err := env.service.GetNames()
 
-	require.ErrorIs(t, err, failure)
+	require.ErrorIs(t, err, errRead)
 	require.ErrorContains(t, err, "rows error:")
 	require.Nil(t, names)
 }
 
 func TestGetUniqueNamesSuccess(t *testing.T) {
-	service, mock := setupDB(t)
+	t.Parallel()
+
+	env := setupDB(t)
 
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow("Mila").
 		AddRow("Denis")
 
-	mock.ExpectQuery(uniqueNamesQuery).
+	env.mock.ExpectQuery(uniqueNamesQuery).
 		WillReturnRows(rows).
 		RowsWillBeClosed()
 
-	names, err := service.GetUniqueNames()
+	names, err := env.service.GetUniqueNames()
 
 	require.NoError(t, err)
 	require.Equal(t, []string{"Mila", "Denis"}, names)
 }
 
 func TestGetUniqueNamesEmpty(t *testing.T) {
-	service, mock := setupDB(t)
+	t.Parallel()
 
-	mock.ExpectQuery(uniqueNamesQuery).
+	env := setupDB(t)
+
+	env.mock.ExpectQuery(uniqueNamesQuery).
 		WillReturnRows(sqlmock.NewRows([]string{"name"})).
 		RowsWillBeClosed()
 
-	names, err := service.GetUniqueNames()
+	names, err := env.service.GetUniqueNames()
 
 	require.NoError(t, err)
 	require.Nil(t, names)
 }
 
 func TestGetUniqueNamesQueryError(t *testing.T) {
-	service, mock := setupDB(t)
+	t.Parallel()
 
-	failure := errors.New("query failed")
+	env := setupDB(t)
 
-	mock.ExpectQuery(uniqueNamesQuery).
-		WillReturnError(failure)
+	env.mock.ExpectQuery(uniqueNamesQuery).
+		WillReturnError(errQuery)
 
-	names, err := service.GetUniqueNames()
+	names, err := env.service.GetUniqueNames()
 
-	require.ErrorIs(t, err, failure)
+	require.ErrorIs(t, err, errQuery)
 	require.ErrorContains(t, err, "db query:")
 	require.Nil(t, names)
 }
 
 func TestGetUniqueNamesScanError(t *testing.T) {
-	service, mock := setupDB(t)
+	t.Parallel()
+
+	env := setupDB(t)
 
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow(nil)
 
-	mock.ExpectQuery(uniqueNamesQuery).
+	env.mock.ExpectQuery(uniqueNamesQuery).
 		WillReturnRows(rows).
 		RowsWillBeClosed()
 
-	names, err := service.GetUniqueNames()
+	names, err := env.service.GetUniqueNames()
 
 	require.ErrorContains(t, err, "rows scanning:")
 	require.Nil(t, names)
 }
 
 func TestGetUniqueNamesRowsError(t *testing.T) {
-	service, mock := setupDB(t)
+	t.Parallel()
 
-	failure := errors.New("read failed")
+	env := setupDB(t)
+
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow("Mila").
-		RowError(0, failure)
+		RowError(0, errRead)
 
-	mock.ExpectQuery(uniqueNamesQuery).
+	env.mock.ExpectQuery(uniqueNamesQuery).
 		WillReturnRows(rows).
 		RowsWillBeClosed()
 
-	names, err := service.GetUniqueNames()
+	names, err := env.service.GetUniqueNames()
 
-	require.ErrorIs(t, err, failure)
+	require.ErrorIs(t, err, errRead)
 	require.ErrorContains(t, err, "rows error:")
 	require.Nil(t, names)
 }
