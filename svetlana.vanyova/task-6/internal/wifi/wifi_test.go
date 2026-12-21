@@ -11,8 +11,6 @@ import (
 	service "github.com/KarKar07/task-6/internal/wifi"
 )
 
-//go:generate go run github.com/vektra/mockery/v2@v2.53.3 --name WiFiHandle --testonly --outpkg wifi_test --output . --filename WiFiHandle_test.go --structname MockWiFiHandle
-
 func TestNew(t *testing.T) {
 	handle := NewMockWiFiHandle(t)
 
