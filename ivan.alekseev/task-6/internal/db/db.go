@@ -27,7 +27,6 @@ func (service DBService) GetNames() ([]string, error) {
 
 	defer rows.Close()
 
-
 	var names []string
 
 	for rows.Next() {
@@ -56,7 +55,6 @@ func (service DBService) GetUniqueNames() ([]string, error) {
 	}
 
 	defer rows.Close()
-
 
 	var values []string
 

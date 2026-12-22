@@ -21,8 +21,9 @@ type handleMock struct {
 func (handle *handleMock) Interfaces() ([]*mdwifi.Interface, error) {
 	args := handle.Called()
 	ifaces, _ := args.Get(0).([]*mdwifi.Interface)
+	err, _ := args.Get(1).(error)
 
-	return ifaces, args.Error(1)
+	return ifaces, err
 }
 
 func newService(t *testing.T, ifaces []*mdwifi.Interface, err error) wifi.WiFiService {
