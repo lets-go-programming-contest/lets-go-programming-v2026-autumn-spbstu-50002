@@ -13,22 +13,28 @@ import (
 
 //go:generate mockery --all --testonly --quiet --outpkg wifi_test --output .
 
+var errExpected = errors.New("ExpectedError")
+
 type rowTestSysInfo struct {
 	addrs       []string
 	errExpected error
 }
 
-var testTable = []rowTestSysInfo{
-	{
-		addrs: []string{"00:11:22:33:44:55", "aa:bb:cc:dd:ee:ff"},
-	},
-	{
-		errExpected: errors.New("ExpectedError"),
-	},
+func testTable() []rowTestSysInfo {
+	return []rowTestSysInfo{
+		{
+			addrs: []string{"00:11:22:33:44:55", "aa:bb:cc:dd:ee:ff"},
+		},
+		{
+			errExpected: errExpected,
+		},
+	}
 }
 
 func TestWiFiService_GetAddresses(t *testing.T) {
-	for i, row := range testTable {
+	t.Parallel()
+
+	for i, row := range testTable() {
 		mockWifi := NewWiFiHandle(t)
 		wifiService := myWifi.New(mockWifi)
 
@@ -39,6 +45,7 @@ func TestWiFiService_GetAddresses(t *testing.T) {
 		if row.errExpected != nil {
 			require.ErrorIs(t, err, row.errExpected, "row: %d", i)
 			require.Nil(t, actualAddrs, "row: %d", i)
+
 			continue
 		}
 
@@ -48,7 +55,9 @@ func TestWiFiService_GetAddresses(t *testing.T) {
 }
 
 func TestWiFiService_GetNames(t *testing.T) {
-	for i, row := range testTable {
+	t.Parallel()
+
+	for i, row := range testTable() {
 		mockWifi := NewWiFiHandle(t)
 		wifiService := myWifi.New(mockWifi)
 
@@ -59,6 +68,7 @@ func TestWiFiService_GetNames(t *testing.T) {
 		if row.errExpected != nil {
 			require.ErrorIs(t, err, row.errExpected, "row: %d", i)
 			require.Nil(t, actualNames, "row: %d", i)
+
 			continue
 		}
 
@@ -68,7 +78,7 @@ func TestWiFiService_GetNames(t *testing.T) {
 }
 
 func mockIfaces(addrs []string) []*wifi.Interface {
-	var interfaces []*wifi.Interface
+	interfaces := make([]*wifi.Interface, 0, len(addrs))
 
 	for i, addrStr := range addrs {
 		hwAddr := parseMAC(addrStr)
@@ -92,18 +102,20 @@ func ifaceName(i int) string {
 }
 
 func mockIfaceNames(addrs []string) []string {
-	var names []string
+	names := make([]string, 0, len(addrs))
 	for i := range addrs {
 		names = append(names, ifaceName(i))
 	}
+
 	return names
 }
 
 func parseMCs(macStr []string) []net.HardwareAddr {
-	var addrs []net.HardwareAddr
+	addrs := make([]net.HardwareAddr, 0, len(macStr))
 	for _, addr := range macStr {
 		addrs = append(addrs, parseMAC(addr))
 	}
+
 	return addrs
 }
 
@@ -112,5 +124,6 @@ func parseMAC(macStr string) net.HardwareAddr {
 	if err != nil {
 		return nil
 	}
+
 	return hwAddr
 }
